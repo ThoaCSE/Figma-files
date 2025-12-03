@@ -1,8 +1,21 @@
 @startuml
+' Documentation: Class-based iRestaurant PlantUML Diagram (Refined)
+'
+' Updates: 
+'   - Added strict multiplicities (1, 1..*, 0..*) to remove ambiguity.
+'   - Standardized relationship arrows.
+'
+' Legend:
+'   - |>  : Realization (Interface implementation)
+'   - *-- : Composition (Strong ownership)
+'   - o-- : Aggregation (Part-of relationship)
+'   - --> : Association (Directed link)
+'   - ..> : Dependency (Uses)
+
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam nodesep 110
-skinparam ranksep 140
+skinparam nodesep 80
+skinparam ranksep 100
 skinparam linetype ortho
 skinparam dpi 300
 skinparam padding 5
@@ -11,7 +24,7 @@ skinparam arrowThickness 1.3
 
 left to right direction
 
-'=== INTERFACE (kitchen notifies devices) ===
+'=== INTERFACE ===
 interface IOrderNotification {
   + notifyOrderReady(orderId)
   + notifyStatusChanged(orderId, newStatus)
@@ -34,7 +47,8 @@ package "Actors" #EEEEEE {
     markPaid()
   }
   class Admin {
-    credentials
+    username
+    password
     --
     login()
     manageMenu()
@@ -117,27 +131,37 @@ package "Domain Model" #FFFFFF {
   }
 }
 
-'=== CLEAN RELATIONSHIPS – NO OVERLAPS ===
-Customer "1..*" --> "1" Table : seated at
-Customer --> MealOrderingDevice : uses
+'=== RELATIONSHIPS WITH MULTIPLICITIES ===
 
-Waiter --> WearableDevice : has
+' Customer logic
+Customer "1" --> "1" Table : seated at
+Customer "1" --> "1" MealOrderingDevice : uses
+
+' Staff logic
+Waiter "1" --> "1" WearableDevice : has
 Waiter "1" --> "*" Order : handles
+Admin "1" --> "1..*" Menu : manages
 
-Admin --> Menu : manages
+' Menu Structure (Composition)
+Menu "1" *-- "0..*" MenuItem : contains
 
-Menu ||--o{ MenuItem : contains
-Order ||--o{ OrderItem : consists of
-OrderItem --> MenuItem : refers to
-Table ||--|| Order : has
+' Order Structure (Aggregation)
+Order "1" o-- "1..*" OrderItem : consists of
+' (Association) - The item line refers to the catalog definition
+OrderItem "*" --> "1" MenuItem : refers to
 
+' Table logic
+Table "1" --> "1" Order : has
+
+' Kitchen Logic
+KitchenSystem "1" --> "*" Order : processes
+
+' Interface Realization & Dependencies
 KitchenSystem ..|> IOrderNotification : realizes
 WearableDevice ..> IOrderNotification : <<receives updates>>
 MealOrderingDevice ..> IOrderNotification : <<optional>>
 
-KitchenSystem --> Order : processes
-
-' Force spacing for clean layout
+' Layout Helpers (Hidden lines to force structure)
 WearableDevice -[hidden]down- KitchenSystem
 MealOrderingDevice -[hidden]down- Order
 
