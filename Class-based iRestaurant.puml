@@ -1,0 +1,144 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam nodesep 110
+skinparam ranksep 140
+skinparam linetype ortho
+skinparam dpi 300
+skinparam padding 5
+skinparam classFontSize 12
+skinparam arrowThickness 1.3
+
+left to right direction
+
+'=== INTERFACE (kitchen notifies devices) ===
+interface IOrderNotification {
+  + notifyOrderReady(orderId)
+  + notifyStatusChanged(orderId, newStatus)
+}
+
+'=== ACTORS ===
+package "Actors" #EEEEEE {
+  class Customer {
+    name
+    --
+    selectItems()
+    confirmOrder()
+  }
+  class Waiter {
+    name
+    --
+    receiveNotification()
+    deliverOrder()
+    markDelivered()
+    markPaid()
+  }
+  class Admin {
+    credentials
+    --
+    login()
+    manageMenu()
+    addMenuItem()
+    editMenuItem()
+    deleteMenuItem()
+  }
+}
+
+'=== BOUNDARY ===
+package "Boundary" #DDDDDD {
+  class MealOrderingDevice {
+    currentOrder
+    --
+    displayMenu()
+    addToOrder()
+    reviewOrder()
+    confirmOrder()
+  }
+  class WearableDevice {
+    notifications
+    --
+    showMap()
+    updateOrderStatus()
+    displayNotification()
+  }
+}
+
+'=== DOMAIN ENTITIES ===
+package "Domain Model" #FFFFFF {
+  class Menu {
+    --
+    viewMenu()
+    addItem()
+    updateItem()
+    deleteItem()
+  }
+  class MenuItem {
+    name
+    price
+    description
+    image
+    category
+    --
+    createItem()
+    editItem()
+  }
+  class Order {
+    tableNumber
+    status
+    totalPrice
+    timestamp
+    priority
+    --
+    placeOrder()
+    reviewOrder()
+    submitOrder()
+    updateStatus()
+    takeOrder()
+    markDelivered()
+    markPaid()
+  }
+  class OrderItem {
+    quantity
+    --
+    updateQuantity()
+  }
+  class Table {
+    id
+    status
+    --
+    assignOrder()
+    updateStatus()
+  }
+  class KitchenSystem {
+    pendingOrders
+    --
+    prepareOrder()
+    notifyReady()
+  }
+}
+
+'=== CLEAN RELATIONSHIPS – NO OVERLAPS ===
+Customer "1..*" --> "1" Table : seated at
+Customer --> MealOrderingDevice : uses
+
+Waiter --> WearableDevice : has
+Waiter "1" --> "*" Order : handles
+
+Admin --> Menu : manages
+
+Menu ||--o{ MenuItem : contains
+Order ||--o{ OrderItem : consists of
+OrderItem --> MenuItem : refers to
+Table ||--|| Order : has
+
+KitchenSystem ..|> IOrderNotification : realizes
+WearableDevice ..> IOrderNotification : <<receives updates>>
+MealOrderingDevice ..> IOrderNotification : <<optional>>
+
+KitchenSystem --> Order : processes
+
+' Force spacing for clean layout
+WearableDevice -[hidden]down- KitchenSystem
+MealOrderingDevice -[hidden]down- Order
+
+@enduml
